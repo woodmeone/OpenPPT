@@ -10,6 +10,7 @@ import { buildSessionAssetHeadTags } from "../ipc/page-assets";
 import { progressLabel } from "@shared/progress";
 import { selectIconTool, listIconCategoriesTool } from "./icon-tools";
 import { getLayoutSkeletonTool, listLayoutsTool } from "./layout-tools";
+import { recommendTool } from "./recommend-tools";
 
 const uiText = (locale: "zh" | "en" | undefined, zh: string, en: string): string => (locale === "en" ? en : zh);
 
@@ -1311,6 +1312,8 @@ export function createSessionBoundDeckTools(context: SessionDeckGenerationContex
     listIconCategoriesTool(),
 
     getLayoutSkeletonTool(),
-    listLayoutsTool()
+    listLayoutsTool(),
+
+    recommendTool()
   ];
 }

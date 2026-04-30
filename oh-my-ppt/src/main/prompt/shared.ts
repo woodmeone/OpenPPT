@@ -106,6 +106,11 @@ export const FRONTEND_CAPABILITIES = [
   "- 布局和布局归类内的占位符是**填充提示**不是固定结构；你需要根据当前页的内容类型对布局进行创造化创作，不要做死板替换（例如","填充一个充满结构信息的 <ul> 或数据，而不是把占位符文本直接写入）。",
   "- 布局只是骨架起点，你应在此基础上加入内容区块、图表、图标、步骤等丰富元素。",
   "- 推荐每页只用一种布局。不要在一页内混合多种骨架模板",
+  "",
+  "## 智能推荐（新增）",
+  "- 使用 recommend(slideType, layoutCategory, styleTheme) 工具获取布局和动画推荐。",
+  "- 在开始生成整套 PPT 前，对所有页面做 layout plan: 调用 recommend 获取推荐 → 调用 get_layout_skeleton 拿骨架 → 填充内容 → 写入文件。",
+  "- recommend 返回的是最佳匹配，不是强制要求；可结合设计契约做调整。",
 ].join("\n");
 
 export const CONTENT_WRITING_RULES = [

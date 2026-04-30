@@ -9,3 +9,4 @@ export type { SessionDeckGenerationContext, DeckToolStatusPayload, ToolStreamCon
 export { createSessionBoundDeckTools, BASE_PAGE_STYLE_TAG, FIT_SCRIPT } from "./deck-tools";
 export { selectIconTool, listIconCategoriesTool, runIconToolsSelfTest } from "./icon-tools";
 export { getLayoutSkeletonTool, listLayoutsTool } from "./layout-tools";
+export { recommendTool } from "./recommend-tools";
