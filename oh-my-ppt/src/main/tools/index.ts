@@ -7,4 +7,4 @@ export {
 } from "./types";
 export type { SessionDeckGenerationContext, DeckToolStatusPayload, ToolStreamConfig } from "./types";
 export { createSessionBoundDeckTools, BASE_PAGE_STYLE_TAG, FIT_SCRIPT } from "./deck-tools";
-export { selectIconTool, listIconCategoriesTool } from "./icon-tools";
+export { selectIconTool, listIconCategoriesTool, runIconToolsSelfTest } from "./icon-tools";
