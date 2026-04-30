@@ -1,0 +1,165 @@
+{
+  "project_name": "PPT Fusion — oh-my-ppt v6 资源融合增强",
+  "tech_stack": {
+    "base_project": "oh-my-ppt",
+    "source_resource_project": "powerful-ppt-html-v6",
+    "runtime": "Electron 39 + Node.js",
+    "frontend": "React 19 + TypeScript 5 + Tailwind CSS 4",
+    "agent_framework": "LangChain + DeepAgents (deepagents)",
+    "build_tool": "electron-vite + Vite 7",
+    "database": "SQLite (Drizzle ORM) — 无新增表",
+    "package_manager": "pnpm"
+  },
+  "features": [
+    {
+      "id": "F-001",
+      "title": "图标库迁移：将 v6 6700+ SVG 图标引入 omp",
+      "description": "将 powerful-ppt-html-v6/templates/icons/ 下的 tabler-outline(5039)、tabler-filled(1053)、chunk(640) 三个图标库完整复制到 oh-my-ppt/resources/icons/，并创建索引文件 icons_index.json 供 Agent 工具查询",
+      "category": "config",
+      "priority": "P0",
+      "depends_on": [],
+      "acceptance_criteria": [
+        "oh-my-ppt/resources/icons/ 存在三个图标库目录及相关 SVG 文件",
+        "icons_index.json 包含图标名称、分类、路径的完整索引",
+        "Agent 可通过工具函数读取图标索引并选择合适的图标"
+      ],
+      "status": "pending",
+      "complexity": "simple"
+    },
+    {
+      "id": "F-002",
+      "title": "动画库增强：v6 CSS 动画 + Canvas FX 注入",
+      "description": "将 v6 的 templates/animations/animations.css (27种CSS动画)、templates/animations/fx-runtime.js (20种Canvas FX)、templates/animations/animations_index.json (智能推荐映射) 引入到 oh-my-ppt/resources/animations/，与现有 Anime.js 动画系统互补",
+      "category": "config",
+      "priority": "P0",
+      "depends_on": [],
+      "acceptance_criteria": [
+        "oh-my-ppt/resources/animations/ 存在 animations.css、fx-runtime.js、animations_index.json",
+        "动画索引包含 slide_type / style_theme / content_type 三维推荐映射",
+        "生成页面时可在 <script> 标签中引用 fx-runtime.js 和 animation CSS 类"
+      ],
+      "status": "pending",
+      "complexity": "simple"
+    },
+    {
+      "id": "F-003",
+      "title": "图表模板引入：v6 SVG 图表 + ECharts 模板",
+      "description": "将 v6 的 33 个 SVG 图表模板和 20 种 ECharts option 模板（echarts_templates.json）复制到 oh-my-ppt/resources/charts/，并创建 charts_index.json 索引",
+      "category": "config",
+      "priority": "P0",
+      "depends_on": [],
+      "acceptance_criteria": [
+        "oh-my-ppt/resources/charts/ 存在 33 个 SVG 图表文件",
+        "oh-my-ppt/resources/charts/ 存在 echarts_templates.json 包含 20 种图表配置",
+        "charts_index.json 提供分类索引（Comparison/Trend/Composition 等 7 大类）"
+      ],
+      "status": "pending",
+      "complexity": "simple"
+    },
+    {
+      "id": "F-004",
+      "title": "Agent 工具扩展：图标选择工具 select_icon",
+      "description": "在 DeepAgent 工具链中新增 select_icon 工具，使 Agent 能读取 icons_index.json 并根据关键词搜索匹配图标，返回 SVG 内联代码",
+      "category": "api",
+      "priority": "P0",
+      "depends_on": ["F-001"],
+      "acceptance_criteria": [
+        "tools 目录新增 icon-tools.ts，导出 select_icon 工具函数",
+        "Agent 可通过 select_icon(keyword) 按名称/分类搜索图标",
+        "返回的 SVG 可直接内联到生成的 HTML 中"
+      ],
+      "status": "pending",
+      "complexity": "medium"
+    },
+    {
+      "id": "F-005",
+      "title": "Agent Prompt 更新：告知 Agent 新可用资源",
+      "description": "更新 shared.ts 和 deck-system.ts 中的系统提示词，告知 Agent 新增的图标库、动画库、图表库资源和对应的工具函数",
+      "category": "config",
+      "priority": "P0",
+      "depends_on": ["F-004"],
+      "acceptance_criteria": [
+        "shared.ts 中的 RENDERER / FRONTEND_CAPABILITIES 引用新资源",
+        "deck-system.ts 系统提示词包含图标、动画、图表的使用指南",
+        "Agent 在实际生成中能自动使用图标和图表"
+      ],
+      "status": "pending",
+      "complexity": "simple"
+    },
+    {
+      "id": "F-006",
+      "title": "动画运行时集成与页面注入",
+      "description": "确保生成页面的 HTML 模板能自动注入 animations.css 和 fx-runtime.js，并支持 data-fx 属性驱动 Canvas 动画",
+      "category": "api",
+      "priority": "P1",
+      "depends_on": ["F-002"],
+      "acceptance_criteria": [
+        "页面 HTML 模板自动包含 animations.css 的 link 引用",
+        "页面 HTML 模板自动包含 fx-runtime.js 的 script 引用",
+        "Agent 可通过 data-fx 属性为元素指定动画效果"
+      ],
+      "status": "pending",
+      "complexity": "medium"
+    },
+    {
+      "id": "F-007",
+      "title": "布局模板系统：31 种布局导入与 Agent 工具",
+      "description": "将 v6 的 31 种布局模板迁移为标准化的 EJS/模板文件，新增 select_layout Agent 工具，实现大纲到布局的自动匹配推荐",
+      "category": "api",
+      "priority": "P1",
+      "depends_on": ["F-005"],
+      "acceptance_criteria": [
+        "oh-my-ppt/resources/layouts/ 存在 31 种布局模板文件",
+        "select_layout(layoutId, data) 工具可渲染布局模板并返回 HTML",
+        "layouts_index.json 包含布局分 8 大类的推荐映射表"
+      ],
+      "status": "pending",
+      "complexity": "complex"
+    },
+    {
+      "id": "F-008",
+      "title": "智能推荐引擎：动画与图表自动匹配",
+      "description": "将 v6 的 3 维推荐系统集成到 Planing/Design Contract 阶段，使 AI 规划时自动为每页推荐最佳动画和图表类型",
+      "category": "api",
+      "priority": "P1",
+      "depends_on": ["F-006", "F-007"],
+      "acceptance_criteria": [
+        "设计契约输出包含推荐动画 ID 和图表类型",
+        "推荐结果基于 slide_type、style_theme、content_type 三维映射",
+        "Agent 能根据推荐自动应用动画和图表"
+      ],
+      "status": "pending",
+      "complexity": "medium"
+    },
+    {
+      "id": "F-009",
+      "title": "风格系统融合：v6 18 套风格包装为 omp Skill",
+      "description": "将 v6 的 18 套 CSS 变量风格包装为 oh-my-ppt 的 Style Skill 格式（style-skill.json + 提示词），与现有 30+ 风格统一管理",
+      "category": "config",
+      "priority": "P2",
+      "depends_on": ["F-005"],
+      "acceptance_criteria": [
+        "oh-my-ppt/resources/styles/v6-styles/ 存在 18 个风格文件夹",
+        "每个风格包含 style-skill.json、base.css、components.css、effects.css",
+        "风格管理界面可浏览和选择 v6 风格"
+      ],
+      "status": "pending",
+      "complexity": "medium"
+    },
+    {
+      "id": "F-010",
+      "title": "导出增强：混合 PPTX 导出策略",
+      "description": "实现智能导出策略：简单页面走现有 pptxgenjs 直接转换，含 Canvas 或复杂 CSS 的页面走 Playwright 截图后转 PPTX",
+      "category": "api",
+      "priority": "P2",
+      "depends_on": ["F-006"],
+      "acceptance_criteria": [
+        "导出时自动检测页面复杂度（是否有 Canvas、复杂CSS）",
+        "简单页面保持现有直接转换方式",
+        "复杂页面通过 Playwright 截图保证还原度"
+      ],
+      "status": "pending",
+      "complexity": "complex"
+    }
+  ]
+}
