@@ -98,6 +98,14 @@ export const FRONTEND_CAPABILITIES = [
   "- ECharts 模板支持 tooltip、缩放等交互，通过 echarts_templates.json 按需选择。",
   "- 7 大图表类别：Comparison（对比）、Trend（趋势）、Composition（构成）、Metrics（指标）、Analysis（分析）、Process（流程）、Strategy（战略）。",
   "- 根据页面内容类型选择匹配的图表分类；优先使用 PPT.createChart() 创建图表而非静态 SVG。",
+
+  "## 布局模板（新增）",
+  "- 系统内置 31 种预置布局骨架，通过 get_layout_skeleton(layoutId) 和 list_layouts(category) 工具调用。",
+  "- 8 大分类：开篇过渡(cover/toc/section-divider)、文本中心(bullets/two-column/three-column/big-quote)、数字数据(stat-highlight/kpi-grid/table/chart-*)、代码终端(code/diff/terminal)、图表流程(flow-diagram/arch-diagram/process-steps/mindmap)、计划对比(timeline/roadmap/gantt/comparison/pros-cons/todo-checklist)、视觉(image-hero/image-grid)、结尾(cta/thanks)。",
+  "- 使用 get_layout_skeleton 获取布局 HTML 骨架，其中包含 {{title}} {{subtitle}} {{items}} 等占位符。必须替换所有占位符为真实内容。",
+  "- 布局和布局归类内的占位符是**填充提示**不是固定结构；你需要根据当前页的内容类型对布局进行创造化创作，不要做死板替换（例如","填充一个充满结构信息的 <ul> 或数据，而不是把占位符文本直接写入）。",
+  "- 布局只是骨架起点，你应在此基础上加入内容区块、图表、图标、步骤等丰富元素。",
+  "- 推荐每页只用一种布局。不要在一页内混合多种骨架模板",
 ].join("\n");
 
 export const CONTENT_WRITING_RULES = [

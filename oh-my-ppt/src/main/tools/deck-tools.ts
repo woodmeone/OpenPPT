@@ -9,6 +9,7 @@ import { validateHtmlContent } from "./html-utils";
 import { buildSessionAssetHeadTags } from "../ipc/page-assets";
 import { progressLabel } from "@shared/progress";
 import { selectIconTool, listIconCategoriesTool } from "./icon-tools";
+import { getLayoutSkeletonTool, listLayoutsTool } from "./layout-tools";
 
 const uiText = (locale: "zh" | "en" | undefined, zh: string, en: string): string => (locale === "en" ? en : zh);
 
@@ -1307,6 +1308,9 @@ export function createSessionBoundDeckTools(context: SessionDeckGenerationContex
     ),
 
     selectIconTool(),
-    listIconCategoriesTool()
+    listIconCategoriesTool(),
+
+    getLayoutSkeletonTool(),
+    listLayoutsTool()
   ];
 }
