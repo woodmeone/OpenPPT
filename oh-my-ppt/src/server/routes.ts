@@ -115,7 +115,7 @@ router.get('/styles/:id/preview', (req: Request, res: Response) => {
   try {
     const detail = getStyleDetail(req.params.id)
     if (!detail?.styleKey) return res.json(null)
-    const dataUrl = getPreviewDataUrl(detail.styleKey)
+    const dataUrl = getPreviewDataUrl(detail.styleKey, detail.cssStylePath)
     res.json(dataUrl)
   } catch (err) { errorHandler(res, err) }
 })

@@ -46,7 +46,7 @@ export function registerStyleHandlers(ctx: IpcContext): void {
         description: style.description,
         source: style.source,
         editable: style.editable,
-        previewAvailable: getStylePreviewPath(style.styleKey) !== null
+        previewAvailable: getStylePreviewPath(style.styleKey, style.cssStylePath) !== null
       })
     }
     const defaultStyle =
@@ -61,7 +61,7 @@ export function registerStyleHandlers(ctx: IpcContext): void {
   ipcMain.handle('styles:getPreview', async (_event, styleId: string) => {
     const detail = getStyleDetail(styleId)
     if (!detail?.styleKey) return null
-    return getPreviewDataUrl(detail.styleKey)
+    return getPreviewDataUrl(detail.styleKey, detail.cssStylePath)
   })
 
   ipcMain.handle('styles:list', async () => {

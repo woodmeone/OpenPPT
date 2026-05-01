@@ -1,3 +1,14 @@
+export type {
+  StyleCategory,
+  StyleDetail,
+  StyleListItem,
+  GenerateRunStateSnapshot,
+  ExportDeckResult,
+  UploadAssetsPayload,
+  UpdateElementLayoutPayload,
+  CreateSessionPayload,
+} from './ipc'
+
 const API_BASE = '/api'
 
 type WsCallback = (...args: any[]) => void

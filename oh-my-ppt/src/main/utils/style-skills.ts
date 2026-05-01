@@ -1,7 +1,6 @@
 import type { PPTDatabase, StyleRow } from "../db/database";
 import fs from "fs";
 import path from "path";
-import { is } from "@electron-toolkit/utils";
 
 // ── Types ──
 
@@ -63,9 +62,7 @@ interface BuiltinStyleSeedItem {
 }
 
 function getBuiltinSeedPath(): string {
-  return is.dev
-    ? path.join(process.cwd(), "resources", "styles.json")
-    : path.join(process.resourcesPath, "app.asar.unpacked", "resources", "styles.json");
+  return path.join(process.cwd(), "resources", "styles.json")
 }
 
 function getBuiltinSeedMap(): Map<string, BuiltinStyleSeedItem> {
@@ -375,22 +372,21 @@ let _resourcesDir: string | null = null
 
 function resolveResourcesDir(): string {
   if (_resourcesDir) return _resourcesDir
-  const candidates = [
-    path.join(process.resourcesPath || '', '..', 'resources'),
-    path.join(__dirname, '..', '..', '..', 'resources'),
-  ]
-  for (const candidate of candidates) {
-    if (fs.existsSync(candidate)) {
-      _resourcesDir = candidate
-      return candidate
-    }
+  const base = path.join(process.cwd(), 'resources')
+  if (fs.existsSync(base)) {
+    _resourcesDir = base
+    return base
   }
-  _resourcesDir = path.join(__dirname, '..', '..', '..', 'resources')
+  _resourcesDir = path.join(process.cwd(), 'resources')
   return _resourcesDir
 }
 
-export function getStylePreviewPath(styleKey: string): string | null {
+export function getStylePreviewPath(styleKey: string, cssStylePath?: string | null): string | null {
   const resources = resolveResourcesDir()
+  if (cssStylePath) {
+    const cssPath = path.join(resources, 'styles', cssStylePath, 'preview.png')
+    if (fs.existsSync(cssPath)) return cssPath
+  }
   const cssPath = path.join(resources, 'styles', styleKey, 'preview.png')
   if (fs.existsSync(cssPath)) return cssPath
 
@@ -400,8 +396,8 @@ export function getStylePreviewPath(styleKey: string): string | null {
   return null
 }
 
-export function getPreviewDataUrl(styleKey: string): string | null {
-  const previewPath = getStylePreviewPath(styleKey)
+export function getPreviewDataUrl(styleKey: string, cssStylePath?: string | null): string | null {
+  const previewPath = getStylePreviewPath(styleKey, cssStylePath)
   if (!previewPath) return null
   const buffer = fs.readFileSync(previewPath)
   const base64 = buffer.toString('base64')

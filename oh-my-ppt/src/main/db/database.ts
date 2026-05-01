@@ -3,11 +3,22 @@ import { drizzle } from "drizzle-orm/libsql";
 import { eq, ne, gt, lte, count, max, asc, desc, sql, and } from "drizzle-orm";
 import * as schema from "./schema";
 import path from "path";
-import { app } from "electron";
-import { is } from "@electron-toolkit/utils";
 import fs from "fs";
 import crypto from "crypto";
 import { runDatabasePatches } from "./patch";
+
+let isDev = false
+let userDataPath = ""
+
+try {
+  const { app } = await import("electron")
+  userDataPath = app.getPath("userData")
+} catch {}
+
+try {
+  const { is } = await import("@electron-toolkit/utils")
+  isDev = is.dev
+} catch {}
 
 type SessionStatus = "active" | "completed" | "failed" | "archived";
 type MessageRole = "user" | "assistant" | "system" | "tool";
@@ -134,9 +145,11 @@ export class PPTDatabase {
   private _stylesCache: StyleRow[] = [];
 
   constructor(dbPath?: string) {
-    const defaultPath = is.dev
+    const defaultPath = isDev
       ? path.join(process.cwd(), "ohmyppt.dev.db")
-      : path.join(app.getPath("userData"), "ohmyppt.db");
+      : userDataPath
+        ? path.join(userDataPath, "ohmyppt.db")
+        : path.join(process.cwd(), "ohmyppt.db");
     const resolvedPath = dbPath || defaultPath;
 
     const dir = path.dirname(resolvedPath);
@@ -865,17 +878,17 @@ export class PPTDatabase {
 
   private async _runStyleMigrations(): Promise<void> {
     try {
-      await this.db.run(`ALTER TABLE styles ADD COLUMN style_type TEXT NOT NULL DEFAULT 'prompt'`);
+      await this.client.execute(`ALTER TABLE styles ADD COLUMN style_type TEXT NOT NULL DEFAULT 'prompt'`);
     } catch { /* column already exists */ }
     try {
-      await this.db.run(`ALTER TABLE styles ADD COLUMN css_style_path TEXT`);
+      await this.client.execute(`ALTER TABLE styles ADD COLUMN css_style_path TEXT`);
     } catch { /* column already exists */ }
   }
 
   private async _seedOmpPromptStyles(): Promise<void> {
-    const stylesPath = is.dev
+    const stylesPath = isDev
       ? path.join(process.cwd(), "resources", "styles.json")
-      : path.join(process.resourcesPath, "app.asar.unpacked", "resources", "styles.json");
+      : path.join(process.cwd(), "resources", "styles.json");
 
     if (!fs.existsSync(stylesPath)) {
       console.warn("[db] styles.json not found at", stylesPath);
@@ -914,63 +927,63 @@ export class PPTDatabase {
   }
 
   private async _seedCssStyles(): Promise<void> {
-    const stylesIndexPath = is.dev
-      ? path.join(process.cwd(), "resources", "styles", "styles_index.json")
-      : path.join(process.resourcesPath, "app.asar.unpacked", "resources", "styles", "styles_index.json");
+    try {
+      const stylesIndexPath = path.join(process.cwd(), "resources", "styles", "styles_index.json")
 
-    if (!fs.existsSync(stylesIndexPath)) {
-      console.warn("[db] styles_index.json not found at", stylesIndexPath);
-      return;
-    }
+      if (!fs.existsSync(stylesIndexPath)) {
+        console.warn("[db] styles_index.json not found at", stylesIndexPath)
+        return
+      }
 
-    const stylesDir = is.dev
-      ? path.join(process.cwd(), "resources", "styles")
-      : path.join(process.resourcesPath, "app.asar.unpacked", "resources", "styles");
+      const stylesDir = path.join(process.cwd(), "resources", "styles")
 
-    const raw = fs.readFileSync(stylesIndexPath, "utf-8");
-    const index: { styles: Record<string, { id: string; name: string; name_cn: string; best_for: string[]; theme: string; preview: string }> } = JSON.parse(raw);
+      const raw = fs.readFileSync(stylesIndexPath, "utf-8")
+      const index: { styles: Record<string, { id: string; name: string; name_cn: string; best_for: string[]; theme: string; preview: string }> } = JSON.parse(raw)
 
-    const dirEntries = fs.existsSync(stylesDir)
-      ? fs.readdirSync(stylesDir, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name)
-      : []
+      const dirEntries = fs.existsSync(stylesDir)
+        ? fs.readdirSync(stylesDir, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name)
+        : []
 
-    const existingStyles = new Set(
-      (await this.db.select({ style: schema.styles.style }).from(schema.styles).all())
-        .map(r => r.style)
-    );
+      const existingStyles = new Set(
+        (await this.db.select({ style: schema.styles.style }).from(schema.styles).all())
+          .map(r => r.style)
+      )
 
-    const now = Math.floor(Date.now() / 1000);
-    let seeded = 0;
+      const now = Math.floor(Date.now() / 1000)
+      let seeded = 0
 
-    for (const [, info] of Object.entries(index.styles)) {
-      const styleKey = `v6-${info.id}`
-      if (existingStyles.has(styleKey)) continue
+      for (const [, info] of Object.entries(index.styles)) {
+        const styleKey = `v6-${info.id}`
+        if (existingStyles.has(styleKey)) continue
 
-      const matchedDir = dirEntries.find(d => d.startsWith(`combo-${info.id}-`))
-      if (!matchedDir) continue
+        const matchedDir = dirEntries.find(d => d.startsWith(`combo-${info.id}-`))
+        if (!matchedDir) continue
 
-      const category = info.theme === "dark" ? "CSS·深色" : "CSS·浅色"
-      const description = info.best_for?.slice(0, 3).join("、") || ""
+        const category = info.theme === "dark" ? "CSS·深色" : "CSS·浅色"
+        const description = info.best_for?.slice(0, 3).join("、") || ""
 
-      await this.db.insert(schema.styles).values({
-        id: crypto.randomUUID(),
-        style: styleKey,
-        styleName: info.name_cn,
-        description,
-        category,
-        aliases: "[]",
-        source: "builtin",
-        styleSkill: "",
-        styleType: "css",
-        cssStylePath: matchedDir,
-        createdAt: now,
-        updatedAt: now,
-      }).run()
-      seeded++
-    }
+        await this.db.insert(schema.styles).values({
+          id: crypto.randomUUID(),
+          style: styleKey,
+          styleName: info.name_cn,
+          description,
+          category,
+          aliases: "[]",
+          source: "builtin",
+          styleSkill: "",
+          styleType: "css",
+          cssStylePath: matchedDir,
+          createdAt: now,
+          updatedAt: now,
+        }).run()
+        seeded++
+      }
 
-    if (seeded > 0) {
-      console.log(`[db] Seeded ${seeded} CSS styles from styles_index.json`)
+      if (seeded > 0) {
+        console.log(`[db] Seeded ${seeded} CSS styles from styles_index.json`)
+      }
+    } catch (err) {
+      console.error("[db] Failed to seed CSS styles:", err instanceof Error ? err.message : String(err))
     }
   }
 
