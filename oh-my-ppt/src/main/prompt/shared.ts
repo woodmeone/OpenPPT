@@ -1,4 +1,4 @@
-import { loadStyleSkill } from "../utils/style-skills";
+import { loadStyleSkill, loadCssStyleConfig } from "../utils/style-skills";
 import { formatLayoutIntentPrompt } from "@shared/layout-intent";
 import type { DesignContract, SessionDeckGenerationContext } from "../tools/types";
 
@@ -141,12 +141,13 @@ export const CONTENT_WRITING_RULES = [
 
 export function resolveStylePrompt(
   styleId: string | null | undefined,
-): { presetLabel: string; presetId: string; stylePrompt: string } {
-  const { preset, prompt } = loadStyleSkill(styleId);
+): { presetLabel: string; presetId: string; stylePrompt: string; styleType?: string } {
+  const { preset, prompt, styleType } = loadStyleSkill(styleId);
   return {
     presetLabel: preset.label,
     presetId: preset.id,
     stylePrompt: prompt,
+    styleType,
   };
 }
 
@@ -173,4 +174,34 @@ export function formatDesignContract(contract?: DesignContract): string {
     `- Chart style: ${contract.chartStyle}`,
     `- Shape language: ${contract.shapeLanguage}`,
   ].join("\n");
+}
+
+export function buildCssStyleAgentInstructions(styleId: string | null | undefined): string {
+  const config = loadCssStyleConfig(styleId)
+  if (!config) return ""
+
+  const classes = config.componentClasses.slice(0, 30)
+  const vars = Object.entries(config.cssVariables)
+    .filter(([k]) => k.startsWith('--'))
+    .slice(0, 15)
+    .map(([k, v]) => `  ${k}: ${v}`)
+
+  return [
+    "## CSS模板风格（关键）",
+    "本页面使用预定义的CSS模板风格，所有视觉样式已由外部CSS文件提供。",
+    "",
+    "规则：",
+    "- 禁止在页面内编写 <style> 标签或内联 style 属性；所有视觉效果由CSS类名驱动。",
+    "- 使用以下CSS组件类名构建页面结构。每个类名都有预设的字体、颜色、间距和动画。",
+    "- 可用CSS变量（用于必要的 data-* 或图表配置）：",
+    ...vars,
+    "",
+    "- 可用CSS组件类名：",
+    `  ${classes.join(', ')}`,
+    "",
+    "- 用法示例：<h1 class=\"hero-title\">...</h1> <p class=\"section-label\">...</p> <div class=\"brutal-card\">...</div>",
+    "- 除了组件类名外，可使用Tailwind工具类进行间距、flex/grid布局、尺寸微调。",
+    "- CSS模板已提供背景色，不需要再设置页面背景。",
+    "- 图表使用 PPT.createChart() 并引用CSS变量作为图表色板。",
+  ].join("\n")
 }

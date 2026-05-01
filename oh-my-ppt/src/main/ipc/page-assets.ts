@@ -30,10 +30,17 @@ export const SESSION_ASSET_STYLE_HREFS = {
   animations: `./assets/animations/animations.css`,
 } as const;
 
-export const buildSessionAssetHeadTags = (): string =>
+export const CSS_STYLE_ASSET_FILES = ['base.css', 'components.css', 'effects.css'] as const
+
+export const buildSessionAssetHeadTags = (cssStyleDir?: string): string =>
   [
     `<link rel="stylesheet" href="${SESSION_ASSET_STYLE_HREFS.katex}" />`,
     `<link rel="stylesheet" href="${SESSION_ASSET_STYLE_HREFS.animations}" />`,
+    ...(cssStyleDir
+      ? CSS_STYLE_ASSET_FILES.map(
+          (f) => `<link rel="stylesheet" href="./assets/css-style/${f}" />`
+        )
+      : []),
     `<script src="${SESSION_ASSET_SCRIPT_SRCS.anime}"></script>`,
     `<script src="${SESSION_ASSET_SCRIPT_SRCS.tailwind}"></script>`,
     `<script src="${SESSION_ASSET_SCRIPT_SRCS.chart}"></script>`,

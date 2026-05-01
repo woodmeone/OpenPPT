@@ -17,6 +17,15 @@ export interface StylePreset {
 
 export interface LoadStyleSkillOptions {}
 
+export interface CssStyleConfig {
+  cssVariables: Record<string, string>
+  componentClasses: string[]
+  stylePath: string
+  theme: string
+  pptxBgs: string
+  includes: string[]
+}
+
 export interface StyleCatalogItem {
   id: string;
   styleKey: string;
@@ -25,6 +34,8 @@ export interface StyleCatalogItem {
   category: string;
   source: StyleSource;
   editable: boolean;
+  styleType?: string;
+  cssStylePath?: string | null;
 }
 
 // ── Module-level DB injection ──
@@ -133,12 +144,58 @@ export function resolveStylePreset(styleId?: string | null): StylePreset {
 
 export function loadStyleSkill(
   styleId?: string | null,
-): { preset: StylePreset; prompt: string } {
+): { preset: StylePreset; prompt: string; styleType: string; cssStylePath: string | null } {
   const db = getDb();
   const preset = resolveStylePreset(styleId);
   const row = db.getStyleRowSync(preset.id);
   const prompt = row?.styleSkill?.trim() || preset.fallbackPrompt;
-  return { preset, prompt };
+  return {
+    preset,
+    prompt,
+    styleType: row?.styleType || "prompt",
+    cssStylePath: row?.cssStylePath || null,
+  };
+}
+
+export function isCssStyle(styleId?: string | null): boolean {
+  const db = getDb();
+  const preset = resolveStylePreset(styleId);
+  const row = db.getStyleRowSync(preset.id);
+  return row?.styleType === "css";
+}
+
+export function loadCssStyleConfig(styleId?: string | null): CssStyleConfig | null {
+  const db = getDb()
+  const preset = resolveStylePreset(styleId)
+  const row = db.getStyleRowSync(preset.id)
+  if (!row || row.styleType !== "css" || !row.cssStylePath) return null
+
+  const resources = resolveResourcesDir()
+  const configPath = path.join(resources, 'styles', row.cssStylePath, 'config.json')
+  if (!fs.existsSync(configPath)) return null
+
+  const config = JSON.parse(fs.readFileSync(configPath, 'utf-8'))
+  const cssVariables = config.css_variables || {}
+
+  const baseCssPath = path.join(resources, 'styles', row.cssStylePath, 'base.css')
+  let componentClasses: string[] = []
+  if (fs.existsSync(baseCssPath)) {
+    const cssContent = fs.readFileSync(baseCssPath, 'utf-8')
+    const classMatches = cssContent.match(/\.([a-zA-Z_-][a-zA-Z0-9_-]*)\s*\{/g)
+    if (classMatches) {
+      componentClasses = classMatches.map(m => m.replace(/\./, '').replace(/\s*\{$/, ''))
+        .filter(c => !['slide', 'active', 'presentation', 'preview-container'].includes(c))
+    }
+  }
+
+  return {
+    cssVariables,
+    componentClasses,
+    stylePath: row.cssStylePath,
+    theme: config.theme || 'light',
+    pptxBgs: config.pptx_bg || '',
+    includes: config.includes || ['base.css', 'effects.css', 'components.css'],
+  }
 }
 
 // ── Catalog & Detail ──
@@ -154,6 +211,8 @@ export function listStyleCatalog(): StyleCatalogItem[] {
     category: row.category || (row.source === "builtin" ? "内置" : "自定义"),
     source: row.source as StyleSource,
     editable: row.source !== "builtin",
+    styleType: row.styleType,
+    cssStylePath: row.cssStylePath,
   }));
 }
 
@@ -167,6 +226,8 @@ export function getStyleDetail(styleId: string): {
   source: StyleSource;
   editable: boolean;
   category: string;
+  styleType?: string;
+  cssStylePath?: string | null;
 } {
   const db = getDb();
   const normalizedId = normalizeStyleId(styleId);
@@ -182,6 +243,8 @@ export function getStyleDetail(styleId: string): {
       source: row.source as StyleSource,
       editable: row.source !== "builtin",
       category: row.category || (row.source === "builtin" ? "内置" : "自定义"),
+      styleType: row.styleType,
+      cssStylePath: row.cssStylePath,
     };
   }
   throw new Error(`风格不存在：${styleId}`);
@@ -332,4 +395,32 @@ export function getPreviewDataUrl(styleKey: string): string | null {
   const buffer = fs.readFileSync(previewPath)
   const base64 = buffer.toString('base64')
   return `data:image/png;base64,${base64}`
+}
+
+// ── CSS DesignContract direct mapping (F-013c) ──
+
+export function buildDesignContractFromCss(config: CssStyleConfig): {
+  theme: string;
+  background: string;
+  palette: string[];
+  titleStyle: string;
+  layoutMotif: string;
+  chartStyle: string;
+  shapeLanguage: string;
+} {
+  const palette = Object.values(config.cssVariables)
+    .filter(v => v.startsWith('#') || v.startsWith('rgb'))
+    .slice(0, 5)
+
+  const isDark = config.theme === 'dark'
+
+  return {
+    theme: isDark ? '深色科技风' : '浅色现代风',
+    background: config.pptxBgs || (isDark ? '#1a1b26' : '#ffffff'),
+    palette,
+    titleStyle: isDark ? '大字重粗体，高对比度' : '清晰易读，层次分明',
+    layoutMotif: '网格卡片 + 区间距留白',
+    chartStyle: '使用CSS变量中的图表色板',
+    shapeLanguage: '圆角柔和或硬朗直角，取决于风格',
+  }
 }
