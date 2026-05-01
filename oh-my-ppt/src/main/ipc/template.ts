@@ -17,6 +17,7 @@ export {
   SESSION_ASSET_FILE_NAMES,
   SESSION_ASSET_SCRIPT_SRCS,
   SESSION_ASSET_STYLE_HREFS,
+  CSS_STYLE_ASSET_FILES,
   buildSessionAssetHeadTags
 } from "./page-assets";
 

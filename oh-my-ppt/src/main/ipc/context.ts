@@ -15,6 +15,7 @@ import {
   buildProjectIndexHtml,
   SESSION_ASSET_DIR_NAMES,
   SESSION_ASSET_FILE_NAMES,
+  CSS_STYLE_ASSET_FILES,
   type DeckPageFile
 } from './template'
 import { FREEZE_PAGE_FOR_EXPORT_SCRIPT } from '../utils/html-to-pptx-browser-scripts'
@@ -879,12 +880,13 @@ export function createIpcContext(
         'styles',
         cssStyleDir
       )
-      const cssFiles = ['base.css', 'components.css', 'effects.css']
       await Promise.all(
-        cssFiles.map(async (fileName) => {
+        CSS_STYLE_ASSET_FILES.map(async (fileName) => {
           const sourcePath = path.join(styleSourceDir, fileName)
           if (fs.existsSync(sourcePath)) {
             await fs.promises.copyFile(sourcePath, path.join(cssAssetsDir, fileName))
+          } else {
+            log.warn('[assets] CSS style file missing', { file: fileName, styleDir: cssStyleDir, expected: sourcePath })
           }
         })
       )

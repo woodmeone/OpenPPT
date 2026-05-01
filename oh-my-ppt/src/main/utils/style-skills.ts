@@ -177,14 +177,25 @@ export function loadCssStyleConfig(styleId?: string | null): CssStyleConfig | nu
   const config = JSON.parse(fs.readFileSync(configPath, 'utf-8'))
   const cssVariables = config.css_variables || {}
 
-  const baseCssPath = path.join(resources, 'styles', row.cssStylePath, 'base.css')
   let componentClasses: string[] = []
-  if (fs.existsSync(baseCssPath)) {
-    const cssContent = fs.readFileSync(baseCssPath, 'utf-8')
-    const classMatches = cssContent.match(/\.([a-zA-Z_-][a-zA-Z0-9_-]*)\s*\{/g)
-    if (classMatches) {
-      componentClasses = classMatches.map(m => m.replace(/\./, '').replace(/\s*\{$/, ''))
-        .filter(c => !['slide', 'active', 'presentation', 'preview-container'].includes(c))
+  if (Array.isArray(config.component_classes) && config.component_classes.length > 0) {
+    componentClasses = config.component_classes
+  } else {
+    const baseCssPath = path.join(resources, 'styles', row.cssStylePath, 'base.css')
+    if (fs.existsSync(baseCssPath)) {
+      const cssContent = fs.readFileSync(baseCssPath, 'utf-8')
+      const classMatches = cssContent.match(/^\s*\.([a-zA-Z_-][a-zA-Z0-9_-]*)\s*\{/gm)
+      if (classMatches) {
+        const skipClasses = new Set([
+          'slide', 'active', 'presentation', 'preview-container',
+          'progress-bar', 'progress-fill', 'scene-3d', 'depth-grid',
+          'depth-grid-2', 'horizon-glow', 'particle-field', 'particle',
+          'scan-line', 'vignette', 'noise-layer'
+        ])
+        componentClasses = classMatches
+          .map(m => m.replace(/^[\s.]*/, '').replace(/\s*\{$/, ''))
+          .filter(c => !skipClasses.has(c) && !c.startsWith('accent-') && !c.startsWith('tag-'))
+      }
     }
   }
 

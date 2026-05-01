@@ -853,6 +853,7 @@ export class PPTDatabase {
     const rowCount = await this.countStyles();
     if (rowCount > 0) {
       await this._runStyleMigrations();
+      await this._seedCssStyles();
       await this._refreshStylesCache();
       return;
     }
