@@ -864,8 +864,8 @@ export class PPTDatabase {
 
   async seedStylesFromResources(): Promise<void> {
     const rowCount = await this.countStyles();
+    await this._runStyleMigrations();
     if (rowCount > 0) {
-      await this._runStyleMigrations();
       await this._seedCssStyles();
       await this._refreshStylesCache();
       return;
