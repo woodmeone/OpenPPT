@@ -1051,6 +1051,8 @@ export class PPTDatabase {
     aliases?: string[];
     source?: StyleSource;
     styleSkill?: string;
+    styleType?: string;
+    cssStylePath?: string | null;
   }): Promise<void> {
     const now = Math.floor(Date.now() / 1000);
     const set: Record<string, unknown> = { updatedAt: now };
@@ -1060,6 +1062,8 @@ export class PPTDatabase {
     if (data.aliases !== undefined) set.aliases = JSON.stringify(data.aliases);
     if (data.source !== undefined) set.source = data.source;
     if (data.styleSkill !== undefined) set.styleSkill = data.styleSkill;
+    if (data.styleType !== undefined) set.styleType = data.styleType;
+    if (data.cssStylePath !== undefined) set.cssStylePath = data.cssStylePath;
     await this.db
       .update(schema.styles)
       .set(set)

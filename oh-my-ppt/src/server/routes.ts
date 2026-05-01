@@ -5,6 +5,13 @@ import fs from 'fs'
 import { getWebContext, ensureSessionProjectDir } from '../web-context'
 import { loadStyleSkill, listStyleCatalog, getStyleDetail, hasStyleSkill, getPreviewDataUrl } from '../../main/utils/style-skills'
 import { resolveStylePreset } from '../../main/utils/style-skills'
+import {
+  buildImageAnalysisPrompt,
+  resolveTemplateModel,
+  generateStyleDirName,
+  writeTemplateFiles,
+  registerExtractedStyle,
+} from '../../main/utils/template-extraction'
 
 const router = Router()
 
@@ -229,6 +236,95 @@ router.get('/sessions/:id/export/:format', async (req: Request, res: Response) =
 
 router.get('/health', (_req: Request, res: Response) => {
   res.json({ status: 'ok', timestamp: Date.now() })
+})
+
+// ── Template Extraction ──
+
+router.post('/templates/extract', async (req: Request, res: Response) => {
+  try {
+    const { imageBase64, imageUrl, templateName, description } = req.body
+    const ctx = getWebContext()
+    const config = resolveTemplateModel()
+
+    if (!config.apiKey) {
+      return res.status(400).json({ error: 'No AI API key configured. Set AI_API_KEY env or configure provider in settings.' })
+    }
+
+    const { resolveModel } = await import('../../main/agent')
+
+    const client = resolveModel(config.provider, config.apiKey, config.model, config.baseUrl, 0.3)
+
+    const messages = [
+      { role: 'system' as const, content: buildImageAnalysisPrompt() },
+    ]
+
+    if (imageBase64) {
+      messages.push({
+        role: 'user' as const,
+        content: [
+          { type: 'image_url' as const, image_url: { url: `data:image/png;base64,${imageBase64}` } },
+          { type: 'text' as const, text: 'Analyze this image and extract the design token JSON.' },
+        ],
+      })
+    } else if (imageUrl) {
+      messages.push({
+        role: 'user' as const,
+        content: `Analyze the design at this URL: ${imageUrl}\nExtract the design token JSON.`,
+      })
+    } else {
+      return res.status(400).json({ error: 'Provide either imageBase64 or imageUrl.' })
+    }
+
+    const response = await client.invoke(messages as any, {
+      signal: AbortSignal.timeout(60000),
+    })
+
+    let content = ''
+    if (typeof response === 'string') {
+      content = response
+    } else if (response && typeof response === 'object' && 'content' in response) {
+      content = String((response as any).content)
+    }
+
+    const jsonMatch = content.match(/\{[\s\S]*\}/)
+    if (!jsonMatch) {
+      return res.status(500).json({ error: 'AI response did not contain valid JSON', rawResponse: content.slice(0, 500) })
+    }
+
+    const data = JSON.parse(jsonMatch[0])
+    const styleDirName = generateStyleDirName(data.name || templateName || 'custom-style')
+
+    const resourcesDir = path.join(process.cwd(), 'resources')
+    const variables = data.css_variables || {}
+    const typography = data.typography || {}
+    const configData = {
+      name_cn: data.name_cn || templateName || '自定义风格',
+      name: data.name || 'Custom Style',
+      mood: data.mood || 'light',
+      description: data.description || description || '',
+      best_for: data.best_for || ['通用'],
+      css_variables: variables,
+      typography,
+    }
+
+    writeTemplateFiles(resourcesDir, styleDirName, variables, typography, configData)
+
+    const styleId = await registerExtractedStyle(ctx.db, styleDirName, data)
+
+    res.json({
+      success: true,
+      styleId,
+      styleDirName,
+      config: {
+        name_cn: data.name_cn,
+        name: data.name,
+        mood: data.mood,
+        variables,
+      },
+    })
+  } catch (err) {
+    errorHandler(res, err)
+  }
 })
 
 export default router
