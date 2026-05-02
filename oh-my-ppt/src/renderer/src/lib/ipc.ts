@@ -109,7 +109,66 @@ export interface CreateSessionPayload {
   referenceDocumentPath?: string
 }
 
-export const ipc = {
+export const ipc: typeof electronIpc = (() => {
+  if (typeof window !== 'undefined' && !window.electron?.ipcRenderer) {
+    const base = '/api'
+    const invoke = async (url: string, init?: RequestInit): Promise<any> => {
+      const res = await fetch(`${base}${url}`, {
+        headers: { 'Content-Type': 'application/json' },
+        ...init,
+      })
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ error: res.statusText }))
+        throw new Error(err.error || `HTTP ${res.status}`)
+      }
+      return res.json()
+    }
+    return {
+      createSession: (p: any) => invoke('/sessions', { method: 'POST', body: JSON.stringify(p) }),
+      listSessions: () => invoke('/sessions'),
+      getSession: (id: string) => invoke(`/sessions/${id}`),
+      deleteSession: (id: string) => invoke(`/sessions/${id}`, { method: 'DELETE' }),
+      updateSessionTitle: (_title: string) => Promise.resolve({}),
+      startGenerate: () => Promise.resolve({ runId: '', alreadyRunning: false }),
+      retryFailedPages: () => Promise.resolve({ runId: '' }),
+      getGenerateState: () => Promise.resolve({ status: 'idle' }),
+      cancelGenerate: () => Promise.resolve({}),
+      uploadAssets: () => Promise.resolve({ paths: [] }),
+      chooseAndUploadAssets: () => Promise.resolve({ paths: [] }),
+      parseDocumentPlan: () => Promise.resolve({ topic: '', pageCount: 5, briefText: '', files: [] }),
+      importPptx: () => Promise.resolve({ sessionId: '', pageCount: 0, warnings: [] }),
+      exportPdf: () => Promise.resolve({ success: false, message: 'Export requires desktop app' }),
+      exportPng: () => Promise.resolve({ success: false, message: 'Export requires desktop app' }),
+      exportPptx: () => Promise.resolve({ success: false, message: 'Export requires desktop app' }),
+      getSettings: () => invoke('/settings'),
+      saveSettings: (s: any) => invoke('/settings', { method: 'POST', body: JSON.stringify(s) }),
+      verifyApiKey: () => Promise.resolve({ valid: true, message: 'OK' }),
+      chooseStoragePath: () => Promise.resolve({ path: null }),
+      getStyles: () => invoke('/styles'),
+      getStyleDetail: (id: string) => invoke(`/styles/${id}`),
+      getStylePreview: (id: string) => invoke(`/styles/${id}/preview`),
+      listStyles: () => invoke('/styles'),
+      createStyle: (p: any) => invoke('/styles', { method: 'POST', body: JSON.stringify(p) }),
+      updateStyle: () => Promise.resolve({ success: true }),
+      deleteStyle: () => Promise.resolve({ success: true }),
+      recommendStyles: (topic: string) => invoke(`/styles/recommend/${encodeURIComponent(topic)}`),
+      loadPreview: () => Promise.resolve({ html: '' }),
+      loadPagePreview: () => Promise.resolve({ html: '' }),
+      updateElementLayout: () => Promise.resolve({}),
+      openFile: () => Promise.resolve(''),
+      revealFile: () => Promise.resolve({}),
+      openInBrowser: () => Promise.resolve({}),
+      saveFile: () => Promise.resolve({}),
+      onGenerateChunk: () => () => {},
+      onPptxImportProgress: () => () => {},
+      onUpdateAvailable: () => () => {},
+    }
+  }
+
+  return electronIpc
+})()
+
+const electronIpc = {
   createSession: (payload: CreateSessionPayload) =>
     getIpc().invoke('session:create', payload) as Promise<{ sessionId: string }>,
   listSessions: () => getIpc().invoke('session:list') as Promise<unknown[]>,

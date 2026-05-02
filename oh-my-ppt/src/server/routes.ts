@@ -3,16 +3,16 @@ import crypto from 'crypto'
 import path from 'path'
 import fs from 'fs'
 import { getWebContext, ensureSessionProjectDir } from './web-context'
-import { loadStyleSkill, listStyleCatalog, getStyleDetail, hasStyleSkill, getPreviewDataUrl } from '../../main/utils/style-skills'
-import { resolveStylePreset } from '../../main/utils/style-skills'
-import { recommendStylesForTopic, recommendPageCount } from '../../main/utils/style-recommend'
+import { loadStyleSkill, listStyleCatalog, getStyleDetail, hasStyleSkill, getPreviewDataUrl } from '../main/utils/style-skills'
+import { resolveStylePreset } from '../main/utils/style-skills'
+import { recommendStylesForTopic, recommendPageCount } from '../main/utils/style-recommend'
 import {
   buildImageAnalysisPrompt,
   resolveTemplateModel,
   generateStyleDirName,
   writeTemplateFiles,
   registerExtractedStyle,
-} from '../../main/utils/template-extraction'
+} from '../main/utils/template-extraction'
 
 const router = Router()
 
@@ -264,7 +264,7 @@ router.post('/templates/extract', async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'No AI API key configured. Set AI_API_KEY env or configure provider in settings.' })
     }
 
-    const { resolveModel } = await import('../../main/agent')
+    const { resolveModel } = await import('../main/agent')
 
     const client = resolveModel(config.provider, config.apiKey, config.model, config.baseUrl, 0.3)
 
