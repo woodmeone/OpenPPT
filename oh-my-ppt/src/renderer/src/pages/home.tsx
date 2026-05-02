@@ -51,6 +51,14 @@ export function HomePage(): ReactElement {
     Array<{ id: string; label: string; description: string; previewAvailable?: boolean }>
   >([])
   const [stylePreviews, setStylePreviews] = useState<Record<string, string>>({})
+  const [recommendations, setRecommendations] = useState<Array<{
+    styleId: string
+    styleLabel: string
+    styleDescription: string
+    reason: string
+    suggestedPageCount: number
+  }> | null>(null)
+  const [recommendedPageCount, setRecommendedPageCount] = useState<{ count: number; reason: string } | null>(null)
   const [parsingDocument, setParsingDocument] = useState(false)
   const [importingPptx, setImportingPptx] = useState(false)
   const [pptxImportProgress, setPptxImportProgress] = useState<string | null>(null)
@@ -124,6 +132,30 @@ export function HomePage(): ReactElement {
         })
       })
   }, [error, t])
+
+  useEffect(() => {
+    const text = topic.trim()
+    if (text.length < 3) {
+      setRecommendations(null)
+      setRecommendedPageCount(null)
+      return
+    }
+    const timer = setTimeout(() => {
+      ipc.recommendStyles(text).then((result) => {
+        if (result.recommendedStyles?.length > 0) {
+          setRecommendations(result.recommendedStyles.slice(0, 4))
+          setRecommendedPageCount({
+            count: result.recommendedPageCount,
+            reason: result.pageCountReason,
+          })
+        }
+      }).catch(() => {
+        setRecommendations(null)
+        setRecommendedPageCount(null)
+      })
+    }, 800)
+    return () => clearTimeout(timer)
+  }, [topic])
 
   const handleSubmit = async (): Promise<void> => {
     const validationError = validateForm()
@@ -446,6 +478,40 @@ export function HomePage(): ReactElement {
                 onChange={(e) => setTopic(e.target.value)}
                 required
               />
+              {recommendations && recommendations.length > 0 && (
+                <div className="mt-3 rounded-lg border border-[#c5d5b0] bg-[#f6faf0] px-3 py-3">
+                  <p className="mb-2 text-xs font-medium text-[#4f6340] flex items-center gap-1">
+                    <Sparkles className="h-3 w-3" /> AI 智能推荐
+                    {recommendedPageCount && (
+                      <span className="ml-2 text-muted-foreground">
+                        · 建议 {recommendedPageCount.count} 页 ({recommendedPageCount.reason})
+                      </span>
+                    )}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {recommendations.map((rec) => (
+                      <button
+                        key={rec.styleId}
+                        type="button"
+                        onClick={() => {
+                          setSelectedStyleId(rec.styleId)
+                          if (recommendedPageCount) {
+                            setPageCount(String(recommendedPageCount.count))
+                          }
+                        }}
+                        className={`rounded-full px-3 py-1.5 text-xs border transition-all hover:border-primary hover:bg-primary/5 ${
+                          selectedStyleId === rec.styleId
+                            ? 'border-primary bg-primary/10 text-primary'
+                            : 'border-[#c5d5b0] bg-white text-foreground'
+                        }`}
+                        title={rec.reason}
+                      >
+                        {rec.styleLabel}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_160px]">

@@ -10,6 +10,7 @@ import {
   getStylePreviewPath,
   getPreviewDataUrl
 } from '../utils/style-skills'
+import { recommendStylesForTopic, recommendPageCount } from '../utils/style-recommend'
 import type { IpcContext } from './context'
 
 type StylePayload = {
@@ -62,6 +63,16 @@ export function registerStyleHandlers(ctx: IpcContext): void {
     const detail = getStyleDetail(styleId)
     if (!detail?.styleKey) return null
     return getPreviewDataUrl(detail.styleKey, detail.cssStylePath)
+  })
+
+  ipcMain.handle('styles:recommend', async (_event, topic: string) => {
+    const styles = recommendStylesForTopic(topic || '')
+    const pageInfo = recommendPageCount(topic || '')
+    return {
+      recommendedStyles: styles,
+      recommendedPageCount: pageInfo.count,
+      pageCountReason: pageInfo.reason,
+    }
   })
 
   ipcMain.handle('styles:list', async () => {

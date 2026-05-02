@@ -129,6 +129,7 @@ const ipcWeb = {
   getStylePreview: (id: string) => invoke('styles:getPreview', id),
   createStyle: (data: any) => invoke('styles:create', data),
   listStyles: () => invoke('styles:list'),
+  recommendStyles: (topic: string) => invoke('styles:recommend', topic),
 
   getSettings: () => invoke('settings:get'),
   saveSettings: (data: any) => invoke('settings:save', data),

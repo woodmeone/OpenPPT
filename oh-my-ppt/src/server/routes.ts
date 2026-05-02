@@ -5,6 +5,7 @@ import fs from 'fs'
 import { getWebContext, ensureSessionProjectDir } from './web-context'
 import { loadStyleSkill, listStyleCatalog, getStyleDetail, hasStyleSkill, getPreviewDataUrl } from '../../main/utils/style-skills'
 import { resolveStylePreset } from '../../main/utils/style-skills'
+import { recommendStylesForTopic, recommendPageCount } from '../../main/utils/style-recommend'
 import {
   buildImageAnalysisPrompt,
   resolveTemplateModel,
@@ -101,6 +102,19 @@ router.get('/styles', (_req: Request, res: Response) => {
     }
     const defaultStyle = styles.find((s) => s.styleKey === 'minimal-white')?.id ?? styles[0]?.id ?? ''
     res.json({ categories, defaultStyle })
+  } catch (err) { errorHandler(res, err) }
+})
+
+router.get('/styles/recommend/:topic', (req: Request, res: Response) => {
+  try {
+    const topic = decodeURIComponent(req.params.topic)
+    const styles = recommendStylesForTopic(topic)
+    const pageInfo = recommendPageCount(topic)
+    res.json({
+      recommendedStyles: styles,
+      recommendedPageCount: pageInfo.count,
+      pageCountReason: pageInfo.reason,
+    })
   } catch (err) { errorHandler(res, err) }
 })
 

@@ -209,6 +209,18 @@ export const ipc = {
   getStylePreview: (styleId: string) =>
     getIpc().invoke('styles:getPreview', styleId) as Promise<string | null>,
   listStyles: () => getIpc().invoke('styles:list') as Promise<{ items: StyleListItem[] }>,
+  recommendStyles: (topic: string) =>
+    getIpc().invoke('styles:recommend', topic) as Promise<{
+      recommendedStyles: Array<{
+        styleId: string
+        styleLabel: string
+        styleDescription: string
+        reason: string
+        suggestedPageCount: number
+      }>
+      recommendedPageCount: number
+      pageCountReason: string
+    }>,
   createStyle: (payload: {
     id: string
     label: string
