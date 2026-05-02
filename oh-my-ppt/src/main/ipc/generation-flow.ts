@@ -1047,7 +1047,28 @@ export function createGenerationService(ctx: IpcContext): GenerationService {
     })
     const designContractPromise =
       context.styleSkill.styleType === 'css'
-        ? Promise.resolve(buildDesignContractFromCss(loadCssStyleConfig(context.styleId)!))
+        ? (() => {
+            const cssConfig = loadCssStyleConfig(context.styleId)
+            if (cssConfig) return Promise.resolve(buildDesignContractFromCss(cssConfig))
+            log.warn('[generate] CSS style config not found for', context.styleId, 'falling back to LLM')
+            return sleep(500, context.entry.abortController.signal).then(() =>
+              buildDesignContractWithLLM({
+                provider: context.provider,
+                apiKey: context.apiKey,
+                model: context.model,
+                baseUrl: context.providerBaseUrl,
+                modelTimeoutMs: context.modelTimeouts.design,
+                temperature: DESIGN_CONTRACT_TEMPERATURE,
+                styleId: context.styleId,
+                styleSkillPrompt: context.styleSkill.prompt,
+                appLocale: context.appLocale,
+                totalPages: context.totalPages,
+                emit: (chunk) => emitDeckChunk(chunk),
+                runId: context.runId,
+                signal: context.entry.abortController.signal
+              })
+            )
+          })()
         : sleep(500, context.entry.abortController.signal).then(() =>
             buildDesignContractWithLLM({
               provider: context.provider,
@@ -1599,25 +1620,29 @@ export function createGenerationService(ctx: IpcContext): GenerationService {
         // ignore malformed design contract and rebuild below
       }
     }
-    const designContract =
-      savedDesignContract ||
-      (context.styleSkill.styleType === 'css'
-        ? buildDesignContractFromCss(loadCssStyleConfig(context.styleId)!)
-        : await buildDesignContractWithLLM({
-        provider: context.provider,
-        apiKey: context.apiKey,
-        model: context.model,
-        baseUrl: context.providerBaseUrl,
-        modelTimeoutMs: context.modelTimeouts.design,
-        temperature: DESIGN_CONTRACT_TEMPERATURE,
-        styleId: context.styleId,
-        styleSkillPrompt: context.styleSkill.prompt,
-        appLocale: context.appLocale,
-        totalPages: context.totalPages,
-        emit: (chunk) => emitRetryChunk(chunk),
-        runId: context.runId,
-        signal: context.entry.abortController.signal
-      }))
+    let designContract: DesignContract | undefined = savedDesignContract
+    if (!designContract) {
+      const cssConfig = context.styleSkill.styleType === 'css' ? loadCssStyleConfig(context.styleId) : null
+      if (cssConfig) {
+        designContract = buildDesignContractFromCss(cssConfig)
+      } else {
+        designContract = await buildDesignContractWithLLM({
+          provider: context.provider,
+          apiKey: context.apiKey,
+          model: context.model,
+          baseUrl: context.providerBaseUrl,
+          modelTimeoutMs: context.modelTimeouts.design,
+          temperature: DESIGN_CONTRACT_TEMPERATURE,
+          styleId: context.styleId,
+          styleSkillPrompt: context.styleSkill.prompt,
+          appLocale: context.appLocale,
+          totalPages: context.totalPages,
+          emit: (chunk) => emitRetryChunk(chunk),
+          runId: context.runId,
+          signal: context.entry.abortController.signal
+        })
+      }
+    }
 
     const retryPages =
       incompleteSnapshotRecords.length > 0

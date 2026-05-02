@@ -2,7 +2,7 @@ import { Router, type Request, type Response } from 'express'
 import crypto from 'crypto'
 import path from 'path'
 import fs from 'fs'
-import { getWebContext, ensureSessionProjectDir } from '../web-context'
+import { getWebContext, ensureSessionProjectDir } from './web-context'
 import { loadStyleSkill, listStyleCatalog, getStyleDetail, hasStyleSkill, getPreviewDataUrl } from '../../main/utils/style-skills'
 import { resolveStylePreset } from '../../main/utils/style-skills'
 import {
