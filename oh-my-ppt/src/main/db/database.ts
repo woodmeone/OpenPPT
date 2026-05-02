@@ -956,7 +956,7 @@ export class PPTDatabase {
         const styleKey = `v6-${info.id}`
         if (existingStyles.has(styleKey)) continue
 
-        const matchedDir = dirEntries.find(d => d.startsWith(`combo-${info.id}-`))
+        const matchedDir = dirEntries.find(d => d.startsWith(`${info.id}-`))
         if (!matchedDir) continue
 
         const category = info.theme === "dark" ? "CSS·深色" : "CSS·浅色"
