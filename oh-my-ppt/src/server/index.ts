@@ -29,12 +29,22 @@ app.use((_req, res, next) => {
 
 app.use('/api', apiRoutes)
 
-// Serve static frontend in production
-const frontendDist = path.join(process.cwd(), 'out', 'renderer')
-if (fs.existsSync(frontendDist)) {
+// Serve static frontend
+const frontendDists = [
+  path.join(process.cwd(), 'out', 'web-renderer'),
+  path.join(process.cwd(), 'out', 'renderer'),
+]
+const frontendDist = frontendDists.find(d => fs.existsSync(path.join(d, 'index.html'))) || frontendDists[0]
+if (fs.existsSync(path.join(frontendDist, 'index.html'))) {
+  console.log('[server] Serving frontend from', frontendDist)
   app.use(express.static(frontendDist))
   app.get('*', (_req, res) => {
     res.sendFile(path.join(frontendDist, 'index.html'))
+  })
+} else {
+  console.log('[server] No frontend build found. Run: pnpm web:build')
+  app.get('/', (_req, res) => {
+    res.json({ message: 'API server running. Frontend not built. Run: pnpm web:build', api: '/api' })
   })
 }
 
